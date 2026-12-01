@@ -4,6 +4,7 @@ import { useAppDispatch } from '../store/hooks';
 import {
   toggleMultiSelect,
   setPendingDraft,
+  replacePendingTarget,
   clearPending,
 } from '../store/annotationsSlice';
 import type { AspectRatio, PendingAnnotationDraft, PendingElement, TextAnchorContext } from '../types/annotation.types';
@@ -14,6 +15,7 @@ import { getAppUiContext, getSpeakerNoteIndex, getStableElementSelector } from '
 
 export interface AnnotationActions {
   handleAnnotateElement: (elementInfo: ElementInfo, clickPosition: { x: number; y: number }) => void;
+  handleReplaceElementTarget: (elementInfo: ElementInfo, clickPosition: { x: number; y: number }) => void;
   handleAnnotateText: (text: string, context: TextAnchorContext, clickPosition: { x: number; y: number }, uiContext?: string) => void;
   handleAnnotateFromOutline: (slideIndex: number, propPath: string, text: string) => void;
   handleCommit: (comment: string) => void;
@@ -47,10 +49,10 @@ export function useAnnotationActions(
   const dispatch = useAppDispatch();
   const lastPopupDismissRef = useRef<number>(0);
 
-  const handleAnnotateElement = useCallback(
-    (elementInfo: ElementInfo, clickPosition: { x: number; y: number }) => {
+  const buildElementDraft = useCallback(
+    (elementInfo: ElementInfo, clickPosition: { x: number; y: number }): PendingAnnotationDraft | null => {
       const slide = slides[currentSlide];
-      if (!slide) return;
+      if (!slide) return null;
       const normalizedPosition = getNormalizedClickPosition(clickPosition);
       const speakerNoteIndex = getSpeakerNoteIndex(elementInfo.element);
       const pending: PendingElement = {
@@ -70,14 +72,29 @@ export function useAnnotationActions(
         clickPosition,
         normalizedPosition,
       };
-      const draft: PendingAnnotationDraft = {
+      return {
         presentationId,
         comment: '',
         target: { type: 'element', value: pending },
       };
-      dispatch(setPendingDraft(draft));
     },
-    [slides, currentSlide, aspectRatio, dispatch, presentationId],
+    [slides, currentSlide, aspectRatio, presentationId],
+  );
+
+  const handleAnnotateElement = useCallback(
+    (elementInfo: ElementInfo, clickPosition: { x: number; y: number }) => {
+      const draft = buildElementDraft(elementInfo, clickPosition);
+      if (draft) dispatch(setPendingDraft(draft));
+    },
+    [buildElementDraft, dispatch],
+  );
+
+  const handleReplaceElementTarget = useCallback(
+    (elementInfo: ElementInfo, clickPosition: { x: number; y: number }) => {
+      const draft = buildElementDraft(elementInfo, clickPosition);
+      if (draft) dispatch(replacePendingTarget(draft));
+    },
+    [buildElementDraft, dispatch],
   );
 
   const handleAnnotateText = useCallback(
@@ -150,6 +167,7 @@ export function useAnnotationActions(
 
   return {
     handleAnnotateElement,
+    handleReplaceElementTarget,
     handleAnnotateText,
     handleAnnotateFromOutline,
     handleCommit,

@@ -91,3 +91,11 @@
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+@media (pointer: coarse) {
+  .annotation-badge {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+}

@@ -414,3 +414,28 @@
 }
 
 .annotations-sidebar__footer-btn:disabled { opacity: 0.45; cursor: default; }
+
+@media (max-width: 768px) {
+  .annotations-sidebar__close-btn,
+  .annotations-sidebar__remove-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .annotations-sidebar__comment,
+  .annotations-sidebar__agent-context input,
+  .annotations-sidebar__agent-context select,
+  .annotations-sidebar__agent-context textarea {
+    font-size: 16px;
+  }
+
+  .annotations-sidebar__footer {
+    flex-wrap: wrap;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .annotations-sidebar__footer-btn {
+    min-height: 42px;
+    font-size: 13px;
+  }
+}

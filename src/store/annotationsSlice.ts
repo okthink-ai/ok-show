@@ -145,6 +145,13 @@ const annotationsSlice = createSlice({
     setPendingDraft(state, action: PayloadAction<PendingAnnotationDraft>) {
       state.pendingDraft = action.payload;
     },
+    replacePendingTarget(state, action: PayloadAction<PendingAnnotationDraft>) {
+      if (state.pendingDraft && state.pendingDraft.presentationId === action.payload.presentationId) {
+        state.pendingDraft = { ...action.payload, comment: state.pendingDraft.comment };
+      } else {
+        state.pendingDraft = action.payload;
+      }
+    },
     updatePendingComment(state, action: PayloadAction<string>) {
       if (state.pendingDraft) state.pendingDraft.comment = action.payload;
     },
@@ -171,6 +178,7 @@ export const {
   clearAll,
   toggleMultiSelect,
   setPendingDraft,
+  replacePendingTarget,
   updatePendingComment,
   updatePendingReplacementText,
   clearPending,

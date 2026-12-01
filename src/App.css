@@ -37,7 +37,8 @@
 .annotation-badge,
 .comment-popup,
 .copy-summary-card,
-.mobile-frame {
+.mobile-frame,
+.mobile-annotate-chrome {
   --color-background: #09090b;
   --color-background-secondary: #0f0f11;
   --color-background-tertiary: #1c1c1e;

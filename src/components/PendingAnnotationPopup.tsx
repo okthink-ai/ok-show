@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import type { MobileTargetAdjust } from '../hooks/useMobileAnnotateMode';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { updatePendingComment } from '../store/annotationsSlice';
 import type { PendingAnnotationDraft } from '../types/annotation.types';
@@ -9,6 +10,8 @@ interface PendingAnnotationPopupProps {
   presentationId: string;
   onConfirm: (comment: string) => void;
   onCancel: () => void;
+  isMobile?: boolean;
+  targetAdjust?: MobileTargetAdjust;
 }
 
 /**
@@ -54,7 +57,13 @@ function popupContext(draft: PendingAnnotationDraft): CommentPopupContext | unde
 }
 
 /** The comment popup for an inspector or outline annotation that is still a draft. */
-export default function PendingAnnotationPopup({ presentationId, onConfirm, onCancel }: PendingAnnotationPopupProps) {
+export default function PendingAnnotationPopup({
+  presentationId,
+  onConfirm,
+  onCancel,
+  isMobile = false,
+  targetAdjust,
+}: PendingAnnotationPopupProps) {
   const dispatch = useAppDispatch();
   const draft = useAppSelector(state => state.annotations.pendingDraft);
   const handleChange = useCallback((comment: string) => dispatch(updatePendingComment(comment)), [dispatch]);
@@ -69,6 +78,8 @@ export default function PendingAnnotationPopup({ presentationId, onConfirm, onCa
       initialComment={draft.comment}
       onCommentChange={handleChange}
       context={popupContext(draft)}
+      isMobile={isMobile}
+      targetAdjust={targetAdjust}
     />
   );
 }

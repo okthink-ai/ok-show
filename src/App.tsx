@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SlideContainer from './components/SlideContainer';
 import MobileFrame from './components/MobileFrame';
 import Footer from './components/Footer';
@@ -21,6 +21,8 @@ import LiveCaptionOverlay from './components/LiveCaptionOverlay';
 import LiveTranslationPanel from './components/LiveTranslationPanel';
 import { useStyleTweakPicker } from './hooks/useStyleTweakPicker';
 import PendingAnnotationPopup from './components/PendingAnnotationPopup';
+import MobileAnnotateControls from './components/MobileAnnotateControls';
+import { useMobileAnnotateMode } from './hooks/useMobileAnnotateMode';
 import { useKeyboardNavigation, toggleFullscreen } from './hooks/useKeyboardNavigation';
 import { useInspectorMode } from './hooks/useInspectorMode';
 import { useResponsiveLayout } from './hooks/useResponsiveLayout';
@@ -237,6 +239,7 @@ function App() {
   // --- Annotation actions ---
   const {
     handleAnnotateElement,
+    handleReplaceElementTarget,
     handleAnnotateText,
     handleAnnotateFromOutline,
     handleCommit,
@@ -244,6 +247,56 @@ function App() {
     handleToggleMultiSelect,
     lastPopupDismissRef,
   } = useAnnotationActions(slides, currentSlide, aspectRatio, currentPresentationId);
+
+  const [isMobileAnnotating, setIsMobileAnnotating] = useState(false);
+  const [savedFeedbackCount, setSavedFeedbackCount] = useState<number | null>(null);
+  const savedFeedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isMobile || isFullscreen) setIsMobileAnnotating(false);
+  }, [isMobile, isFullscreen]);
+
+  useEffect(() => () => {
+    if (savedFeedbackTimerRef.current !== null) {
+      window.clearTimeout(savedFeedbackTimerRef.current);
+    }
+  }, []);
+
+  const mobileAnnotateActive = isMobile && !isFullscreen && activeSidebar === null && isMobileAnnotating;
+  const hasPendingDraft = Boolean(pendingDraft && pendingDraft.presentationId === currentPresentationId);
+
+  const { targetAdjust: mobileTargetAdjust, clearSelection: clearMobileSelection } = useMobileAnnotateMode({
+    active: mobileAnnotateActive,
+    hasPendingDraft,
+    onPickElement: handleAnnotateElement,
+    onReplaceTarget: handleReplaceElementTarget,
+  });
+
+  const handlePopupCommit = useCallback((comment: string) => {
+    handleCommit(comment);
+    clearMobileSelection();
+    if (isMobile) {
+      setSavedFeedbackCount(currentAnnotations.length + 1);
+      if (savedFeedbackTimerRef.current !== null) {
+        window.clearTimeout(savedFeedbackTimerRef.current);
+      }
+      savedFeedbackTimerRef.current = window.setTimeout(() => {
+        setSavedFeedbackCount(null);
+        savedFeedbackTimerRef.current = null;
+      }, 2400);
+    }
+  }, [clearMobileSelection, currentAnnotations.length, handleCommit, isMobile]);
+
+  const handlePopupCancel = useCallback(() => {
+    handleCommentCancel();
+    clearMobileSelection();
+  }, [clearMobileSelection, handleCommentCancel]);
+
+  const handleOpenMobileAnnotations = useCallback(() => {
+    setIsMobileAnnotating(false);
+    setSavedFeedbackCount(null);
+    dispatch(openSidebar('annotations'));
+  }, [dispatch]);
 
   const handleSpeakerNoteDeletion = useCallback((draft: PendingAnnotationDraft) => {
     dispatch(setPendingDraft(draft));
@@ -575,7 +628,25 @@ function App() {
         />
       )}
 
-      <PendingAnnotationPopup presentationId={currentPresentationId} onConfirm={handleCommit} onCancel={handleCommentCancel} />
+      {isMobile && !isFullscreen && (
+        <MobileAnnotateControls
+          active={isMobileAnnotating}
+          annotationCount={currentAnnotations.length}
+          hasPendingDraft={hasPendingDraft}
+          isDrawerOpen={activeSidebar !== null}
+          savedFeedbackCount={savedFeedbackCount}
+          onToggleActive={() => setIsMobileAnnotating((prev) => !prev)}
+          onOpenAnnotations={handleOpenMobileAnnotations}
+        />
+      )}
+
+      <PendingAnnotationPopup
+        presentationId={currentPresentationId}
+        onConfirm={handlePopupCommit}
+        onCancel={handlePopupCancel}
+        isMobile={isMobile}
+        targetAdjust={mobileTargetAdjust}
+      />
 
     </div>
   );
