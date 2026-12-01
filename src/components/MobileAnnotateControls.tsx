@@ -5,7 +5,7 @@ import './MobileAnnotateControls.css';
 
 const COIN_SIZE = 54;
 const EDGE_MARGIN = 16;
-const TOP_MIN = 64;
+const TOP_MIN = 24;
 const BOTTOM_CLEARANCE = 76;
 const DRAG_THRESHOLD_PX = 8;
 
@@ -32,9 +32,9 @@ function clampBottom(bottom: number): number {
 
 /**
  * Mobile authoring chrome for element annotation:
- * - A draggable floating coin in the thumb zone to enter/exit Annotate mode.
- * - A compact top status bar while Annotate mode is active, with quick Review and Done actions.
- * - A brief confirmation pill after saving an annotation.
+ * - Idle: a draggable floating coin in the thumb zone to enter Annotate mode.
+ * - Active: a bottom dock covering the footer so 100% of the slide stays unobstructed
+ *   and tappable from top headline to bottom card, with Notes (N) and Done controls.
  */
 const MobileAnnotateControls: FC<MobileAnnotateControlsProps> = ({
   active,
@@ -135,72 +135,67 @@ const MobileAnnotateControls: FC<MobileAnnotateControlsProps> = ({
       ? { left: `${EDGE_MARGIN}px`, right: 'auto', bottom: `calc(${coinPos.bottom}px + env(safe-area-inset-bottom, 0px))` }
       : { right: `${EDGE_MARGIN}px`, left: 'auto', bottom: `calc(${coinPos.bottom}px + env(safe-area-inset-bottom, 0px))` };
 
-  return (
-    <>
-      {active && !hasPendingDraft && (
-        <div className="mobile-annotate-bar mobile-annotate-chrome" role="status" aria-live="polite">
-          <div className="mobile-annotate-bar__status">
-            <span className="mobile-annotate-bar__dot" aria-hidden="true" />
-            <span>Tap or drag to annotate</span>
-          </div>
-          <div className="mobile-annotate-bar__actions">
-            {annotationCount > 0 && (
-              <button
-                type="button"
-                className="mobile-annotate-bar__btn mobile-annotate-bar__btn--review"
-                onClick={onOpenAnnotations}
-              >
-                Notes ({annotationCount})
-              </button>
-            )}
+  if (hasPendingDraft) return null;
+
+  if (active) {
+    return (
+      <div className="mobile-annotate-bar mobile-annotate-chrome" role="status" aria-live="polite">
+        <div className="mobile-annotate-bar__status">
+          {savedFeedbackCount !== null ? (
+            <>
+              <MaterialIcon name="check_circle" size="small" className="mobile-annotate-bar__saved-icon" />
+              <span>Saved note #{savedFeedbackCount}</span>
+            </>
+          ) : (
+            <>
+              <span className="mobile-annotate-bar__dot" aria-hidden="true" />
+              <span>Tap or drag to annotate</span>
+            </>
+          )}
+        </div>
+        <div className="mobile-annotate-bar__actions">
+          {annotationCount > 0 && (
             <button
               type="button"
-              className="mobile-annotate-bar__btn mobile-annotate-bar__btn--done"
-              onClick={onToggleActive}
+              className="mobile-annotate-bar__btn mobile-annotate-bar__btn--review"
+              onClick={onOpenAnnotations}
             >
-              Done
+              Notes ({annotationCount})
             </button>
-          </div>
-        </div>
-      )}
-
-      {savedFeedbackCount !== null && !hasPendingDraft && (
-        <div className="mobile-annotate-saved mobile-annotate-chrome" role="status" aria-live="polite">
-          <MaterialIcon name="check_circle" size="small" className="mobile-annotate-saved__icon" />
-          <span>Saved note #{savedFeedbackCount}</span>
+          )}
           <button
             type="button"
-            className="mobile-annotate-saved__action"
-            onClick={onOpenAnnotations}
+            className="mobile-annotate-bar__btn mobile-annotate-bar__btn--done"
+            onClick={onToggleActive}
           >
-            Review
+            Done
           </button>
         </div>
-      )}
+      </div>
+    );
+  }
 
-      {!hasPendingDraft && (
-        <button
-          type="button"
-          className={`mobile-annotate-coin mobile-annotate-chrome ${active ? 'mobile-annotate-coin--active' : ''} ${dragPoint ? 'mobile-annotate-coin--dragging' : ''}`}
-          style={coinStyle}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={(e) => finishDrag(e, false)}
-          onPointerCancel={(e) => finishDrag(e, true)}
-          onClick={handleClick}
-          aria-pressed={active}
-          aria-label={active ? 'Exit annotate mode' : 'Annotate slide elements'}
-          title={active ? 'Exit annotate mode' : 'Annotate slide elements'}
-        >
-          <MaterialIcon name={active ? 'close' : 'edit_note'} size="medium" />
-          {!active && annotationCount > 0 && (
-            <span className="mobile-annotate-coin__badge" aria-hidden="true">
-              {annotationCount}
-            </span>
-          )}
-        </button>
+  return (
+    <button
+      type="button"
+      className={`mobile-annotate-coin mobile-annotate-chrome ${dragPoint ? 'mobile-annotate-coin--dragging' : ''}`}
+      style={coinStyle}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={(e) => finishDrag(e, false)}
+      onPointerCancel={(e) => finishDrag(e, true)}
+      onClick={handleClick}
+      aria-pressed={false}
+      aria-label="Annotate slide elements"
+      title="Annotate slide elements"
+    >
+      <MaterialIcon name="edit_note" size="medium" />
+      {annotationCount > 0 && (
+        <span className="mobile-annotate-coin__badge" aria-hidden="true">
+          {annotationCount}
+        </span>
       )}
-    </>
+    </button>
   );
 };
 
