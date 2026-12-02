@@ -1,0 +1,224 @@
+/* ── Mobile annotate mode slide state ─────────────────────────── */
+
+.is-mobile-annotating .slide-container {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.is-mobile-annotating .slide--active {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-accent, #6b8acd) 65%, transparent);
+}
+
+/* ── Live element highlight box ───────────────────────────────── */
+
+.mobile-annotate-highlight {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  border: 2px solid #4a9eff;
+  border-radius: 6px;
+  background: rgba(74, 158, 255, 0.14);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45), 0 4px 16px rgba(74, 158, 255, 0.22);
+  transition: left 90ms ease-out, top 90ms ease-out, width 90ms ease-out, height 90ms ease-out;
+  box-sizing: border-box;
+}
+
+.mobile-annotate-highlight--locked {
+  border-color: #6b8acd;
+  background: rgba(107, 138, 205, 0.18);
+  box-shadow: 0 0 0 2px rgba(107, 138, 205, 0.35), 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.mobile-annotate-highlight__label {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  max-width: min(260px, calc(100vw - 24px));
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #141416;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.mobile-annotate-highlight--label-below .mobile-annotate-highlight__label {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+
+/* ── Floating coin (idle) ─────────────────────────────────────── */
+
+.mobile-annotate-coin {
+  position: fixed;
+  z-index: 1500;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: #141416;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.38),
+    0 2px 6px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    left 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    right 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-annotate-coin:active {
+  transform: scale(0.93);
+}
+
+.mobile-annotate-coin--dragging {
+  transition: transform 80ms ease;
+  transform: scale(1.06);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.48),
+    0 0 0 2px rgba(107, 138, 205, 0.55);
+}
+
+.mobile-annotate-coin__badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-accent, #6b8acd);
+  color: #ffffff;
+  border: 2px solid #141416;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+/* ── Bottom annotate dock (replaces footer while active) ──────── */
+
+.mobile-annotate-bar {
+  position: fixed;
+  z-index: 1500;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 60px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: #141416;
+  border-top: 1px solid rgba(107, 138, 205, 0.45);
+  color: #ffffff;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.3);
+  animation: mobile-annotate-bar-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mobile-annotate-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mobile-annotate-bar__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: #f4f4f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-annotate-bar__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent, #6b8acd);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(107, 138, 205, 0.3);
+}
+
+.mobile-annotate-bar__saved-icon {
+  color: #10b981;
+  flex-shrink: 0;
+}
+
+.mobile-annotate-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mobile-annotate-bar__btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-annotate-bar__btn--review {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.mobile-annotate-bar__btn--done {
+  background: var(--color-accent, #6b8acd);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-annotate-highlight,
+  .mobile-annotate-coin,
+  .mobile-annotate-bar {
+    animation: none;
+    transition: none;
+  }
+}
